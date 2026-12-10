@@ -6,12 +6,12 @@
 ## OptionalDeps: Details
 ## IconTexture: Interface\AddOns\ElvUI_ToxiUI\Media\Backgrounds\Logos\LogoSmall.tga
 ## DefaultState: Enabled
-## Interface: 11508
-## X-Interface: 11508
+## Interface: 11509
+## X-Interface: 11509
 ## X-Flavor: ClassicEra
 ## X-WoWI-ID: 25770
 ## X-Curse-Project-ID: 676447
-## X-ElvUIVersion: 16.02
+## X-ElvUIVersion: 16.04
 ## X-Wago-ID: XrNk5lKa
 ## X-GitHash: @project-version@
 ## Group: ElvUI

@@ -15,6 +15,8 @@ TXUI.Changelog["7.6.5"] = {
     "* Profile updates",
 
     "* Documentation",
+    F.String.MinElv("16.04"),
+    "Update TOC for 12.1.7 and Classic Era 1.15.9",
 
     "* Settings refactoring",
 
