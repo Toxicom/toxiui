@@ -14,6 +14,7 @@ TXUI.Changelog["7.6.5"] = {
     "* Enhancements",
 
     "* Bug fixes",
+    F.String.Retail() .. "Blizzard Damage Meter: Fixed an error from hidden spec info. Your own bar keeps its spec icon, other players show their class icon",
 
     "* Profile updates",
 

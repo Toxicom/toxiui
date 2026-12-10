@@ -4,6 +4,7 @@ local M -- Misc module, initialized later
 
 local _G = _G
 local hooksecurefunc = hooksecurefunc
+local GetSpecializationInfo = GetSpecializationInfo
 local strsplit = strsplit
 local tonumber = tonumber
 
@@ -34,25 +35,39 @@ local function GetTexCoords(cacheKey, coordString, texturePath)
   return cached
 end
 
+-- Player spec ID, re-read only when ElvUI's spec index changes
+local cachedSpecIndex, cachedSpecID
+local function GetPlayerSpecID()
+  local specIndex = E.myspec
+  if specIndex ~= cachedSpecIndex then
+    cachedSpecIndex = specIndex
+    cachedSpecID = specIndex and GetSpecializationInfo(specIndex) or nil
+  end
+  return cachedSpecID
+end
+
+-- Blizzard's specIconID is always a secret value (12.1.7+), so the spec is only known for our own row.
+-- classFilename and isLocalPlayer are never secret.
 local function ApplySpecIcon(content)
   if not content.Icon or not content.Icon.Icon then return end
-  if not M or not M.BlizzardToSpecID then return end
+  if not M or not M.SpecIcons then return end
   if not E.db.TXUI.addons.damageMeter.icons then return end
   if content.spellID then return end
 
   local texData
 
-  -- Priority 1: Spec icon if available
-  if hasSpecIcons and content.specIconID then
-    local specID = M.BlizzardToSpecID[content.specIconID]
+  -- Priority 1: Spec icon, only for the player's own row
+  if hasSpecIcons and content.isLocalPlayer then
+    local specID = GetPlayerSpecID()
     if specID and M.SpecIcons[specID] then texData = GetTexCoords("spec_" .. specID, M.SpecIcons[specID], TEXTURE_SPEC) end
   end
 
   -- Priority 2: Class icon — for class-only styles use TEXTURE_SPEC (the chosen sheet);
   -- for ToxiSpecStylized use TEXTURE_CLASS (ToxiClasses) as fallback alongside spec icons
-  if not texData and content.classFilename and M.ClassIcons[content.classFilename] then
+  local classFilename = content.classFilename
+  if not texData and classFilename and M.ClassIcons[classFilename] then
     local classTexture = hasSpecIcons and TEXTURE_CLASS or TEXTURE_SPEC
-    texData = GetTexCoords("class_" .. content.classFilename, M.ClassIcons[content.classFilename], classTexture)
+    texData = GetTexCoords("class_" .. classFilename, M.ClassIcons[classFilename], classTexture)
   end
 
   if not texData then return end
@@ -88,6 +103,7 @@ local function InvalidateGradientCache()
 end
 
 local function ApplyGradientToTexture(texture, classFilename)
+  if not classFilename then return end
   if not EnsureGradientCache() then return end
   local normalColor = fgMapNormal[classFilename]
   local shiftColor = fgMapShift[classFilename]
@@ -130,7 +146,6 @@ local function SkinMeter(content)
 
         hooksecurefunc(barTexture, "SetVertexColor", function()
           if not E.db.TXUI.addons.damageMeter.gradients then return end
-          if not content.classFilename then return end
           ApplyGradientToTexture(barTexture, content.classFilename)
         end)
       end

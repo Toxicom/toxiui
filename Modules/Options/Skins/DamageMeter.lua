@@ -92,8 +92,10 @@ function O:Skins_DamageMeter()
     featuresGroup.icons = {
       order = self:GetOrder(),
       type = "toggle",
-      name = "Spec Icons",
-      desc = "Use " .. TXUI.Title .. " spec icons instead of the default Blizzard icons.",
+      name = "Class Icons",
+      desc = "Use " .. TXUI.Title .. " class icons instead of the default Blizzard icons.\n\n" .. F.String.Silver(
+        "With a spec icon style, your own bar shows your spec. Blizzard hides other players' specs from addons, so they always show their class."
+      ),
       disabled = isDisabled,
       get = function(_)
         return E.db.TXUI.addons.damageMeter.icons

@@ -93,63 +93,6 @@ M.SpecIcons = {
   [I.Specs.Warrior.Protection] = M:GetCoordinates(2, 5),
 }
 
--- Blizzard specIconID (texture file ID) -> ToxiUI specID mapping
-M.BlizzardToSpecID = {
-  -- Death Knight
-  [135770] = I.Specs.DeathKnight.Blood,
-  [135773] = I.Specs.DeathKnight.Frost,
-  [135775] = I.Specs.DeathKnight.Unholy,
-  -- Demon Hunter
-  [1247264] = I.Specs.DemonHunter.Havoc,
-  [1247265] = I.Specs.DemonHunter.Vengeance,
-  [7455385] = I.Specs.DemonHunter.Devourer,
-  -- Druid
-  [136096] = I.Specs.Druid.Balance,
-  [132115] = I.Specs.Druid.Feral,
-  [132276] = I.Specs.Druid.Guardian,
-  [136041] = I.Specs.Druid.Restoration,
-  -- Evoker
-  [4511811] = I.Specs.Evoker.Devastation,
-  [4511812] = I.Specs.Evoker.Preservation,
-  [5198700] = I.Specs.Evoker.Augmentation,
-  -- Hunter
-  [461112] = I.Specs.Hunter.BeastMastery,
-  [236179] = I.Specs.Hunter.Marksmanship,
-  [461113] = I.Specs.Hunter.Survival,
-  -- Mage
-  [135932] = I.Specs.Mage.Arcane,
-  [135810] = I.Specs.Mage.Fire,
-  [135846] = I.Specs.Mage.Frost,
-  -- Monk
-  [608951] = I.Specs.Monk.Brewmaster,
-  [608952] = I.Specs.Monk.Mistweaver,
-  [608953] = I.Specs.Monk.Windwalker,
-  -- Paladin
-  [135920] = I.Specs.Paladin.Holy,
-  [236264] = I.Specs.Paladin.Protection,
-  [135873] = I.Specs.Paladin.Retribution,
-  -- Priest
-  [135940] = I.Specs.Priest.Discipline,
-  [237542] = I.Specs.Priest.Holy,
-  [136207] = I.Specs.Priest.Shadow,
-  -- Rogue
-  [236270] = I.Specs.Rogue.Assassination,
-  [236286] = I.Specs.Rogue.Outlaw,
-  [132320] = I.Specs.Rogue.Subtlety,
-  -- Shaman
-  [136048] = I.Specs.Shaman.Elemental,
-  [237581] = I.Specs.Shaman.Enhancement,
-  [136052] = I.Specs.Shaman.Restoration,
-  -- Warlock
-  [136145] = I.Specs.Warlock.Affliction,
-  [136172] = I.Specs.Warlock.Demonology,
-  [136186] = I.Specs.Warlock.Destruction,
-  -- Warrior
-  [132355] = I.Specs.Warrior.Arms,
-  [132347] = I.Specs.Warrior.Fury,
-  [132341] = I.Specs.Warrior.Protection,
-}
-
 local iconStyleDefs = {
   ToxiClasses = { "class", "stylized" },
   UggColored = { "class", "ugg", "colored" },
