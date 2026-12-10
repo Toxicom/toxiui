@@ -7,6 +7,9 @@ TXUI.Changelog["7.6.5"] = {
     "* Breaking changes",
 
     "* New features",
+    F.String.GradientMode() .. ": Class color presets - ToxiUI, Blizzard, Pastel and Neon" .. F.String.Sublist(
+      "Found above the class colors in " .. F.String.GradientMode() .. " settings, every color stays editable after applying"
+    ),
 
     "* Enhancements",
 

@@ -8,6 +8,33 @@ local LOCALIZED_CLASS_NAMES_FEMALE = _G.LOCALIZED_CLASS_NAMES_FEMALE
 local LOCALIZED_CLASS_NAMES_MALE = _G.LOCALIZED_CLASS_NAMES_MALE
 local PowerBarColor = _G.PowerBarColor
 
+-- Writes a class color preset into the profile, keeping the existing color tables
+function O:ApplyGradientClassPreset(preset)
+  local db = E.db.TXUI.themes.gradientMode.classColorMap
+  local defaults = P.themes.gradientMode.classColorMap
+
+  local function apply(colorType, colors)
+    local target = db[colorType]
+    for class, default in pairs(defaults[colorType]) do
+      local color = default
+      if colors and colors[class] then color = F.Table.HexToRGB(colors[class]) end
+
+      local entry = target[class]
+      if not entry then
+        entry = {}
+        target[class] = entry
+      end
+      entry.r, entry.g, entry.b = color.r, color.g, color.b
+    end
+  end
+
+  apply(I.Enum.GradientMode.Color.SHIFT, preset.shift)
+  apply(I.Enum.GradientMode.Color.NORMAL, preset.normal)
+
+  F.Event.TriggerEvent("ThemesGradients.SettingsUpdate.Health")
+  E.Libs.AceConfigRegistry:NotifyChange("ElvUI")
+end
+
 function O:ToxiUI_Themes_GradientMode()
   local gradientTitle = "|cffff97f6G|r|cfff8b0f2ra|r|cfff5c6f1di|r|cfff3d9f1en|r|cffffeafdt"
 
@@ -94,6 +121,39 @@ function O:ToxiUI_Themes_GradientMode()
       -- Get correct classname table
       local classNames = LOCALIZED_CLASS_NAMES_MALE
       if UnitSex("player") == 3 then classNames = LOCALIZED_CLASS_NAMES_FEMALE end
+
+      -- Presets, one button each, labels use the preset's colors for the player's class
+      local presetDefaults = P.themes.gradientMode.classColorMap
+      local presetClass = E.myclass
+
+      local function presetLabel(preset)
+        if preset.shift and preset.shift[presetClass] and preset.normal and preset.normal[presetClass] then
+          return F.String.FastGradientHex(preset.name, preset.shift[presetClass], preset.normal[presetClass])
+        end
+
+        local shift = presetDefaults[I.Enum.GradientMode.Color.SHIFT][presetClass]
+        local normal = presetDefaults[I.Enum.GradientMode.Color.NORMAL][presetClass]
+        if not shift or not normal then return preset.name end
+
+        return F.String.FastGradient(preset.name, shift.r, shift.g, shift.b, normal.r, normal.g, normal.b)
+      end
+
+      for index, preset in ipairs(I.GradientMode.ClassPresets) do
+        if index > 1 then self:AddInlineSoloDesc(colorGroup, { width = 1, customWidth = 12, name = "" }) end
+
+        colorGroup["preset_" .. preset.key] = {
+          order = self:GetOrder(),
+          type = "execute",
+          name = presetLabel(preset),
+          desc = "Replaces all class gradient colors with the " .. preset.name .. " preset. You can still edit every color afterwards.",
+          width = 0.7,
+          func = function()
+            self:ApplyGradientClassPreset(preset)
+          end,
+        }
+      end
+
+      self:AddSpacer(colorGroup)
 
       local rows = {}
       for class, _ in pairs(P.themes.gradientMode.classColorMap[I.Enum.GradientMode.Color.SHIFT]) do
