@@ -39,12 +39,39 @@ function GM:CreatePlayed()
   self.played = played
 end
 
+-- Played time in the playedFormat setting, used by the total line, class bars and tooltips:
+-- BOTH "5 Months, 1 Day (3,672 Hours)", DATE "5 Months, 1 Day", HOURS "3,672 Hours"
+-- Under an hour always uses the normal format, "0 Hours" says nothing
+function GM:FormatPlayedSetting(seconds, colorize)
+  if colorize == nil then colorize = true end
+
+  local playedFormat = self.db.playedFormat
+  local hoursNum = math.floor((seconds or 0) / 3600)
+  if playedFormat == "DATE" or hoursNum < 1 then return GM.FormatPlayed(seconds, colorize) end
+
+  local hours = E:FormatLargeNumber(hoursNum, ",")
+  local hoursLabel = (hoursNum == 1) and " Hour" or " Hours"
+
+  if playedFormat == "HOURS" then return (colorize and F.String.ToxiUI(hours) or hours) .. hoursLabel end
+
+  return GM.FormatPlayed(seconds, colorize) .. F.String.Silver(" (" .. hours .. hoursLabel .. ")")
+end
+
+function GM:SetPlayedTotal(seconds)
+  if not self.played or not self.played.total then return end
+
+  if not seconds or seconds <= 0 then
+    self.played.total:SetText("Total: " .. F.String.ToxiUI("Loading…"))
+    return
+  end
+
+  self.played.total:SetText("Total: " .. self:FormatPlayedSetting(seconds))
+end
+
 function GM:UpdatePlayed()
   if not self.played then return end
 
-  local sumAll = GM.GetTotalPlayedAll()
-  local text = (sumAll and sumAll > 0) and GM.FormatPlayed(sumAll) or F.String.ToxiUI("Loading…")
-  self.played.total:SetText("Total: " .. text)
+  self:SetPlayedTotal(GM.GetTotalPlayedAll())
 
   -- Session based on elapsed since login
   local sessionSec = (self.sessionStartEpoch and (time() - self.sessionStartEpoch)) or 0
@@ -134,7 +161,7 @@ function GM:BuildPlayedGraph()
     totalFS:SetJustifyH("LEFT")
     totalFS:SetFont(F.GetFontPath(I.Fonts.Primary), F.FontSizeScaled(13), "OUTLINE")
     totalFS:SetTextColor(1, 1, 1, 1)
-    totalFS:SetText(GM.FormatPlayed(item.seconds, false))
+    totalFS:SetText(self:FormatPlayedSetting(item.seconds, false))
 
     -- Hover highlight overlay
     local highlight = barFrame:CreateTexture(nil, "HIGHLIGHT")
@@ -152,13 +179,13 @@ function GM:BuildPlayedGraph()
       GameTooltip:SetOwner(frame, "ANCHOR_RIGHT", 8, 0)
 
       local className = F.String.Class(I.EnglishClassName[item.class] or item.class, item.class)
-      GameTooltip:AddLine(className .. "  —  " .. GM.FormatPlayed(item.seconds, false), 1, 1, 1)
+      GameTooltip:AddLine(className .. "  —  " .. self:FormatPlayedSetting(item.seconds, false), 1, 1, 1)
       GameTooltip:AddLine(" ")
 
       for _, char in ipairs(chars) do
         -- Forever realm names are internal server names, the "First Last" name is enough
         local nameRealm = F.String.Class(char.name, item.class) .. (TXUI.IsForever and "" or F.String.Muted("-" .. char.realm))
-        GameTooltip:AddDoubleLine(nameRealm, GM.FormatPlayed(char.seconds, false), 1, 1, 1, 0.8, 0.8, 0.8)
+        GameTooltip:AddDoubleLine(nameRealm, self:FormatPlayedSetting(char.seconds, false), 1, 1, 1, 0.8, 0.8, 0.8)
       end
 
       GameTooltip:Show()
@@ -182,10 +209,7 @@ function GM:OnTimePlayed(_, totalTimePlayed, levelTimePlayed)
   self._playedReceived = true
   self.totalTimePlayed = totalTimePlayed
   self.levelTimePlayed = levelTimePlayed
-  if self.played and self.played.total then
-    local sumAll = GM.GetTotalPlayedAll() + (totalTimePlayed or 0)
-    self.played.total:SetText("Total: " .. GM.FormatPlayed(sumAll))
-  end
+  self:SetPlayedTotal(GM.GetTotalPlayedAll() + (totalTimePlayed or 0))
 
   -- Persist per-character seconds
   E.global.TXUI = E.global.TXUI or {}

@@ -371,6 +371,7 @@ P.addons = {
     showInfo = true,
     showTips = true,
     showPlayed = true,
+    playedFormat = "BOTH", -- Total played: BOTH, DATE (years/months/days) or HOURS
     showCollections = TXUI.IsRetail,
 
     showMythic = TXUI.IsRetail,

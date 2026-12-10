@@ -188,6 +188,28 @@ function O:Skins_ElvUI()
       disabled = optionsDisabled,
     }
 
+    infoGroup.playedFormat = {
+      order = self:GetOrder(),
+      type = "select",
+      name = "Played Format",
+      desc = "How played time is shown for your total, the class bars and their tooltips.",
+      values = {
+        BOTH = "Both",
+        DATE = "Years, Months & Days",
+        HOURS = "Hours",
+      },
+      sorting = { "BOTH", "DATE", "HOURS" },
+      get = function()
+        return E.db.TXUI.addons.gameMenuSkin.playedFormat
+      end,
+      set = function(_, value)
+        E.db.TXUI.addons.gameMenuSkin.playedFormat = value
+      end,
+      disabled = function()
+        return optionsDisabled() or not E.db.TXUI.addons.gameMenuSkin.showPlayed
+      end,
+    }
+
     infoGroup.charSelect = {
       order = self:GetOrder(),
       type = "select",

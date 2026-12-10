@@ -7,6 +7,9 @@ TXUI.Changelog["7.6.5"] = {
     "* Breaking changes",
 
     "* New features",
+    F.String.ToxiUI("Game Menu") .. ": Played time can now show in hours" .. F.String.Sublist(
+      "Choose between years/months/days, hours or both in the " .. F.String.ToxiUI("Game Menu") .. " settings, both by default"
+    ),
     F.String.GradientMode() .. ": Class color presets - ToxiUI, Blizzard, Pastel and Neon" .. F.String.Sublist(
       "Found above the class colors in " .. F.String.GradientMode() .. " settings, every color stays editable after applying"
     ),
