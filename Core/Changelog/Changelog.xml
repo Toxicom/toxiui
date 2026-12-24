@@ -54,4 +54,5 @@
   <Script file='7.6.3.lua' />
   <Script file='7.6.4.lua' />
   <Script file='7.6.5.lua' />
+  <Script file='7.6.6.lua' />
 </Ui>
