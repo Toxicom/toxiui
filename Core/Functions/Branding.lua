@@ -44,6 +44,11 @@ function F.String.Forever()
   return F.String.Color("[Forever]", "e6cc80") .. " "
 end
 
+-- Retail + Forever, for features gated by TXUI.IsModern (modern UI/API) rather than TXUI.IsRetail
+function F.String.Modern()
+  return F.String.Color("[Modern]", "66ddcc") .. " "
+end
+
 -- Addons
 
 function F.String.ToxiUI(msg)
