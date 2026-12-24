@@ -2,11 +2,12 @@ local TXUI, F, E, I, V, P, G = unpack((select(2, ...)))
 local CM = TXUI:GetModule("CooldownManager")
 
 local _G = _G
--- local InCombatLockdown = InCombatLockdown
+local ipairs = ipairs
+local pairs = pairs
+local hooksecurefunc = hooksecurefunc
 
 function CM:SetAnchors()
-  if not self.Initialized then return end
-  -- if InCombatLockdown() then return end
+  if not self.anchoringActive then return end
   if not self.db or not self.db.anchors then return end
 
   self._settingAnchors = true
@@ -59,7 +60,8 @@ end
 
 function CM:RestoreAnchors()
   if not self._savedAnchors then return end
-  -- frame:IsEditing() guards the anchor lock during edit mode, so SetPoint won't re-trigger SetAnchors
+  -- EditMode.Enter can fire before the viewers report IsEditing(), so guard the anchor lock explicitly
+  self._settingAnchors = true
   for frameName, anchor in pairs(self._savedAnchors) do
     local f = _G[frameName]
     if f then
@@ -67,29 +69,32 @@ function CM:RestoreAnchors()
       f:SetPoint(anchor[1], anchor[2], anchor[3], anchor[4], anchor[5])
     end
   end
+  self._settingAnchors = false
 end
 
-function CM:HookAnchorLock(frame)
-  if not frame then return end
+-- SetPoint post-hooks are installed once per viewer and gated by anchoringActive + the viewer's
+-- anchor setting. AceHook can't remove a hooksecurefunc, re-hooking on every settings change
+-- stacked another wrapper onto SetPoint each time.
+local anchorKeyOf = {} -- [viewer] = viewerKey
 
-  self:SecureHook(frame, "SetPoint", function()
-    if self._settingAnchors then return end
-    if frame:IsEditing() then return end
-    -- if InCombatLockdown() then return end
+local function OnViewerSetPoint(viewer)
+  if not CM.anchoringActive or CM._settingAnchors then return end
+  if viewer:IsEditing() then return end
 
-    self:SetAnchors()
-  end)
+  local anchor = CM.db.anchors[anchorKeyOf[viewer]]
+  if anchor and anchor.enabled then CM:SetAnchors() end
 end
 
 function CM:SetupAnchorLocks()
   if not self.db or not self.db.anchors then return end
 
-  local anchors = self.db.anchors
-
-  if anchors.essential.enabled then self:HookAnchorLock(_G[self.frameNames.essential]) end
-  if anchors.utility.enabled then self:HookAnchorLock(_G[self.frameNames.utility]) end
-  if anchors.buff.enabled then self:HookAnchorLock(_G[self.frameNames.buff]) end
-  if anchors.buffBar.enabled then self:HookAnchorLock(_G[self.frameNames.buffBar]) end
+  for _, key in ipairs(self.frameOrder) do
+    local viewer = _G[self.frameNames[key]]
+    if viewer and not anchorKeyOf[viewer] and self.db.anchors[key].enabled then
+      anchorKeyOf[viewer] = key
+      hooksecurefunc(viewer, "SetPoint", OnViewerSetPoint)
+    end
+  end
 end
 
 function CM:SaveAnchors()
@@ -115,6 +120,7 @@ end
 
 function CM:EnableAnchoring()
   if not self.Initialized then return end
+  self.anchoringActive = true
 
   -- Save current anchors before overriding so Edit Mode can restore them
   self:SaveAnchors()
@@ -133,6 +139,7 @@ end
 function CM:DisableAnchoring()
   if not self.Initialized then return end
 
+  self.anchoringActive = false
   self._savedAnchors = nil
 
   F.Event.UnregisterFrameEventAndCallback("PLAYER_ENTERING_WORLD", self, "CM_Anchors")

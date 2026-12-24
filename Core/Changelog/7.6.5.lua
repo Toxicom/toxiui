@@ -15,9 +15,12 @@ TXUI.Changelog["7.6.5"] = {
     ),
 
     "* Enhancements",
+    F.String.Retail() .. "Cooldown Manager: Less work after settings changes, group changes and buff updates",
 
     "* Bug fixes",
     F.String.Retail() .. "Blizzard Damage Meter: Fixed an error from hidden spec info. Your own bar keeps its spec icon, other players show their class icon",
+    F.String.Retail() .. "Cooldown Manager: Fixed taint errors on Tracked Buffs when entering dungeons and Mythic+",
+    F.String.Retail() .. "Cooldown Manager: Faded out icons no longer show tooltips",
 
     "* Profile updates",
 

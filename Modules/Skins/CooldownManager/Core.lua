@@ -3,6 +3,14 @@ local CM = TXUI:NewModule("CooldownManager", "AceHook-3.0")
 
 local _G = _G
 
+-- Taint rules for this module (Blizzard's viewers keep a DisallowTaintedAccess aura map, any
+-- tainted code path that reaches it throws, see issue #260 and the cooldown-manager skill):
+-- * Only post-hook viewer and item methods with hooksecurefunc/SecureHook, which restores the
+--   caller's taint. Never HookScript viewer or item frames: OnShow/OnHide/OnSizeChanged fire in the
+--   middle of Blizzard's own code and our handler taints the rest of that Blizzard call.
+-- * Never Show/Hide/SetParent/RefreshLayout/RefreshData the viewers from our code.
+-- * Never write our own keys onto Blizzard frames, keep state in local tables.
+
 CM.frameNames = {
   essential = "EssentialCooldownViewer",
   utility = "UtilityCooldownViewer",
@@ -10,20 +18,24 @@ CM.frameNames = {
   buffBar = "BuffBarCooldownViewer",
 }
 
+CM.frameOrder = { "essential", "utility", "buff", "buffBar" }
+
 function CM:OnEditModeEnter()
-  self:RestoreOriginalParents()
+  self.inEditMode = true
+  self:UpdateFadeAlpha()
   self:RestoreAnchors()
   self:DisableDynamicWidthForEditMode()
 end
 
 function CM:OnEditModeExit()
+  self.inEditMode = false
+  self:UpdateFadeAlpha()
   self:OnCooldownManagerChanged()
   self:EnableDynamicWidthAfterEditMode()
 end
 
 function CM:OnCooldownManagerChanged()
   self:SetAnchors()
-  self:SetParent()
   self:CenterAllViewers()
 end
 
@@ -38,9 +50,6 @@ function CM:Disable()
   self:DisableAnchoring()
   self:DisableKeybinds()
   self:DisableBuffBarGradient()
-
-  F.Event.UnregisterFrameEventAndCallback("PLAYER_ENTERING_WORLD", self)
-  F.Event.UnregisterFrameEventAndCallback("ZONE_CHANGED_NEW_AREA", self)
 
   if _G.EventRegistry then
     _G.EventRegistry:UnregisterCallback("CooldownViewerSettings.OnDataChanged", self)
@@ -64,6 +73,10 @@ function CM:DatabaseUpdate()
 
     E:SetCVar("cooldownViewerEnabled", "1")
 
+    -- Edit Mode can already be open when settings change
+    local editMode = _G.EditModeManagerFrame
+    self.inEditMode = editMode and editMode:IsEditModeActive() or false
+
     -- Apply bar overrides first (may affect what bars are available for anchoring)
     local hasClassBarOverride = self.db.classBarOverride and self.db.classBarOverride.enabled
     local hasPowerBarOverride = self.db.powerBarOverride and self.db.powerBarOverride.enabled
@@ -74,10 +87,7 @@ function CM:DatabaseUpdate()
 
     -- Enable dynamic width features if enabled
     local dw = self.db.dynamicWidth
-    if dw and dw.enabled then
-      if dw.powerClassBars then self:EnableDynamicBarsWidth() end
-      if dw.castBar then self:EnableDynamicCastbarWidth() end
-    end
+    if dw and dw.enabled and (dw.powerClassBars or dw.castBar) then self:EnableDynamicWidth() end
 
     -- Enable anchoring if any anchor is enabled
     if self.db.anchors then

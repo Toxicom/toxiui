@@ -7,6 +7,7 @@ local hooksecurefunc = hooksecurefunc
 -- Blizzard sets the bar color once in XML and never touches it again, other skins (WindTools)
 -- color bars when they are acquired inside RefreshLayout, so a RefreshLayout post-hook runs last
 local gradientOrientation = "HORIZONTAL"
+local refreshLayoutHooked = false
 
 function CM:GetBuffBarGradientColors()
   F.Color.GenerateCache()
@@ -43,10 +44,9 @@ function CM:EnableBuffBarGradient()
 
   self.buffBarGradientActive = true
 
-  -- Plain hook, AceHook can't hook RefreshLayout twice and Centering might already own it.
-  -- It stays in place across Disable/Enable and is gated by buffBarGradientActive
-  if not viewer.txBuffBarGradientHooked then
-    viewer.txBuffBarGradientHooked = true
+  -- Plain hook installed once, it stays in place across Disable/Enable and is gated by buffBarGradientActive
+  if not refreshLayoutHooked then
+    refreshLayoutHooked = true
     hooksecurefunc(viewer, "RefreshLayout", function()
       self:ApplyBuffBarGradient()
     end)

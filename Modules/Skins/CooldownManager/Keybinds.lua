@@ -10,15 +10,22 @@ local GetBindingKey = GetBindingKey
 local C_Spell = C_Spell
 local C_CooldownViewer = C_CooldownViewer
 local CreateFrame = CreateFrame
+local hooksecurefunc = hooksecurefunc
+local pairs = pairs
 
 local NUM_ELVUI_BARS = 15
 
 local keybindKeys = { "essential", "utility" }
 
+-- Our overlay per item frame, kept here instead of on Blizzard's frames
+local keybindOf = setmetatable({}, { __mode = "k" }) -- [itemFrame] = overlay frame
+local keybindViewer = setmetatable({}, { __mode = "k" }) -- [itemFrame] = viewer the overlay belongs to
+local hookedViewers = {} -- [viewer] = viewerKey, RefreshData post-hook installed (persists, gated by keybindsActive)
+
 local function HideViewerKeybinds(viewer)
   if not viewer then return end
-  for _, child in ipairs { viewer:GetChildren() } do
-    if child.txKeybind then child.txKeybind:Hide() end
+  for item, keybind in pairs(keybindOf) do
+    if keybindViewer[item] == viewer then keybind:Hide() end
   end
 end
 
@@ -82,10 +89,12 @@ function CM:ResolveSpellBinding(spellID, bindingMap)
   return nil
 end
 
-local function GetKeybind(icon)
-  if icon.txKeybind then return icon.txKeybind end
+local function GetKeybind(icon, viewer)
+  local keybind = keybindOf[icon]
+  if keybind then return keybind end
 
-  local keybind = CreateFrame("Frame", nil, icon)
+  keybind = CreateFrame("Frame", nil, icon)
+  keybind:SetFrameStrata("MEDIUM")
   keybind:SetFrameLevel(icon:GetFrameLevel() + 1)
   keybind:SetAllPoints(icon)
 
@@ -93,14 +102,16 @@ local function GetKeybind(icon)
   text:SetTextColor(1, 1, 1, 1)
 
   keybind.text = text
-  icon.txKeybind = keybind
+  keybindOf[icon] = keybind
+  keybindViewer[icon] = viewer
 
   return keybind
 end
 
 local function StyleKeybind(keybind, db, styleGeneration)
-  keybind:SetFrameStrata("MEDIUM")
-  keybind:SetFrameLevel(keybind:GetParent():GetFrameLevel() + 1)
+  -- Keep the overlay above the icon's own frame level
+  local level = keybind:GetParent():GetFrameLevel() + 1
+  if keybind:GetFrameLevel() ~= level then keybind:SetFrameLevel(level) end
 
   -- Font & position only change with settings, which re-enable the module and bump the generation
   if keybind.styleGeneration == styleGeneration then return end
@@ -137,12 +148,12 @@ function CM:RefreshViewerKeybinds(settingKey, bindingMap)
       end
 
       if text then
-        local keybind = GetKeybind(child)
+        local keybind = GetKeybind(child, viewer)
         StyleKeybind(keybind, viewerDB, self.keybindStyleGeneration)
         keybind.text:SetText(text)
         keybind:Show()
-      elseif child.txKeybind then
-        child.txKeybind:Hide()
+      elseif keybindOf[child] then
+        keybindOf[child]:Hide()
       end
     end
   end
@@ -170,6 +181,11 @@ do
   end
 end
 
+-- Viewer RefreshData only runs on layout, data and shown state changes, not per cooldown tick
+local function OnViewerRefreshData(viewer)
+  if CM.keybindsActive then CM:RefreshViewerKeybinds(hookedViewers[viewer]) end
+end
+
 function CM:EnableKeybinds()
   if self.keybindsActive or not E.private.actionbar.enable then return end
   self.keybindsActive = true
@@ -190,10 +206,9 @@ function CM:EnableKeybinds()
   for _, key in ipairs(keybindKeys) do
     local viewerName = self.frameNames[key]
     local viewer = viewerName and _G[viewerName]
-    if viewer and not self:IsHooked(viewer, "RefreshData") then
-      self:SecureHook(viewer, "RefreshData", function()
-        if self.keybindsActive then self:RefreshViewerKeybinds(key) end
-      end)
+    if viewer and not hookedViewers[viewer] then
+      hookedViewers[viewer] = key
+      hooksecurefunc(viewer, "RefreshData", OnViewerRefreshData)
     end
   end
 
